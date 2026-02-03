@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الرقم السحري - مصر</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            /* font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif; */
+            font-family: 'Cairo', 'Tajawal', 'Segoe UI', Tahoma, Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 15px;
+            font-size: 16px;
+            font-family: sans-serif;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background: #48bb78;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #38a169;
+            transform: translateY(-2px);
+        }
+        
+        .input-section {
+            display: none;
+            margin-top: 20px;
+        }
+        
+        .input-section.active {
+            display: block;
+        }
+        
+        input {
+            width: 100%;
+            padding: 15px;
+            font-size: 18px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            text-align: center;
+            letter-spacing: 2px;
+            direction: ltr;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .result {
+            background: #f7fafc;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .result.active {
+            display: block;
+        }
+        
+        .code-display {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+            letter-spacing: 3px;
+            margin: 15px 0;
+            direction: ltr;
+        }
+        
+        .map-link {
+            display: inline-block;
+            margin-top: 15px;
+            padding: 12px 24px;
+            background: #48bb78;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .map-link:hover {
+            background: #38a169;
+            transform: translateY(-2px);
+        }
+        
+        .error {
+            color: #e53e3e;
+            margin-top: 10px;
+        }
+        
+        .info {
+            color: #718096;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📍 الرقم السحري</h1>
+        
+        <div class="button-group">
+            <button class="btn-primary" id="findMeBtn">رقمي</button>
+            <button class="btn-secondary" id="findThemBtn">رقمهم</button>
+        </div>
+        
+        <div id="findMeSection" class="input-section">
+            <p style="text-align: center; color: #718096; margin-bottom: 15px;">
+                بنحدد مكانك...
+            </p>
+        </div>
+        
+        <div id="findThemSection" class="input-section">
+            <input type="text" id="codeInput" placeholder="اكتب الرقم (10 أرقام)" maxlength="10">
+            <button class="btn-secondary" id="decodeBtn" style="width: 100%;">اعرض المكان</button>
+        </div>
+        
+        <div id="result" class="result">
+            <div id="resultContent"></div>
+        </div>
+    </div>
+
+    <script>
+        // Encoding function
+        function encode(lat, lon) {
+            const latCode = Math.round((lat - 22) * 10000);
+            const lonCode = Math.round((lon - 24) * 10000);
+            return `${latCode.toString().padStart(5, '0')}${lonCode.toString().padStart(5, '0')}`;
+        }
+        
+        // Decoding function
+        function decode(code) {
+            const latCode = parseInt(code.substring(0, 5));
+            const lonCode = parseInt(code.substring(5, 10));
+            const lat = (latCode / 10000) + 22;
+            const lon = (lonCode / 10000) + 24;
+            return { lat, lon };
+        }
+        
+        // Make Google Maps link
+        function makeMapLink(lat, lon) {
+            return `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
+        }
+        
+        // UI Elements
+        const findMeBtn = document.getElementById('findMeBtn');
+        const findThemBtn = document.getElementById('findThemBtn');
+        const findMeSection = document.getElementById('findMeSection');
+        const findThemSection = document.getElementById('findThemSection');
+        const codeInput = document.getElementById('codeInput');
+        const decodeBtn = document.getElementById('decodeBtn');
+        const result = document.getElementById('result');
+        const resultContent = document.getElementById('resultContent');
+        
+        // Find Me functionality
+        findMeBtn.addEventListener('click', function() {
+            findMeSection.classList.add('active');
+            findThemSection.classList.remove('active');
+            result.classList.remove('active');
+            
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    function(position) {
+                        const lat = position.coords.latitude;
+                        const lon = position.coords.longitude;
+                        const code = encode(lat, lon);
+                        
+                        resultContent.innerHTML = `
+                            <p style="color: #718096;">رقم موقعك هو:</p>
+                            <div class="code-display">${code}</div>
+                            <p class="info">شارك الرقم ده على التليفون!</p>
+                        `;
+                        result.classList.add('active');
+                        findMeSection.classList.remove('active');
+                    },
+                    function(error) {
+                        resultContent.innerHTML = `<p class="error">مش قادرين نوصل لموقعك. فعّل الموقع في المتصفح.</p>`;
+                        result.classList.add('active');
+                    }
+                );
+            } else {
+                resultContent.innerHTML = `<p class="error">المتصفح بتاعك مش بيدعم تحديد الموقع.</p>`;
+                result.classList.add('active');
+            }
+        });
+        
+        // Find Them functionality
+        findThemBtn.addEventListener('click', function() {
+            findThemSection.classList.add('active');
+            findMeSection.classList.remove('active');
+            result.classList.remove('active');
+            codeInput.value = '';
+            codeInput.focus();
+        });
+        
+        // Decode button
+        decodeBtn.addEventListener('click', function() {
+            const code = codeInput.value.trim();
+            
+            if (code.length !== 10 || !/^\d+$/.test(code)) {
+                resultContent.innerHTML = `<p class="error">اكتب رقم صحيح من 10 أرقام.</p>`;
+                result.classList.add('active');
+                return;
+            }
+            
+            const { lat, lon } = decode(code);
+            const mapLink = makeMapLink(lat, lon);
+            
+            resultContent.innerHTML = `
+                <p style="color: #718096;">لقينا المكان!</p>
+                <a href="${mapLink}" target="_blank" class="map-link">افتح في جوجل ماب</a>
+            `;
+            result.classList.add('active');
+        });
+        
+        // Allow Enter key to decode
+        codeInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                decodeBtn.click();
+            }
+        });
+    </script>
+</body>
+</html>
